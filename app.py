@@ -8,12 +8,24 @@ st.set_page_config(page_title="AI Study Helper", page_icon="📚")
 st.title("📚 AI Study Helper")
 st.write("Paste your notes or upload a PDF to get a summary and a quiz.")
 
-# Paste your API key in the sidebar (it is not saved anywhere)
-api_key = st.sidebar.text_input("API key", type="password", placeholder="sk-...")
 
-# Optional: only fill these two in if you use a provider other than Anthropic itself
-base_url = st.sidebar.text_input("Base URL (optional)", placeholder="https://...")
-model = st.sidebar.text_input("Model name", value="claude-sonnet-5-5")
+def secret(name, default=""):
+    # Reads a value from the hosting site's secure Secrets (online), or returns the default
+    try:
+        return st.secrets[name]
+    except Exception:
+        return default
+
+
+api_key = secret("API_KEY")
+base_url = secret("BASE_URL")
+model = secret("MODEL", "claude-sonnet-5-5")
+
+# On your own computer there are no secrets, so show boxes in the sidebar instead
+if not api_key:
+    api_key = st.sidebar.text_input("API key", type="password", placeholder="sk-...")
+    base_url = st.sidebar.text_input("Base URL (optional)", placeholder="https://...")
+    model = st.sidebar.text_input("Model name", value=model)
 
 
 def read_pdf(file):
@@ -22,7 +34,6 @@ def read_pdf(file):
 
 
 def ask_ai(text, n_questions):
-    # Uses the sidebar key; if empty, falls back to the ANTHROPIC_API_KEY environment variable
     client = anthropic.Anthropic(
         api_key=api_key.strip() or None,
         base_url=base_url.strip() or None,
