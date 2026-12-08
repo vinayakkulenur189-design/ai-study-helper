@@ -18,7 +18,7 @@ CSS = """
   --rule: rgba(90, 130, 220, 0.18);
 }
 
-#MainMenu, footer { visibility: hidden; }
+ footer { visibility: hidden; }
 
 /* Ruled notebook paper */
 .stApp {
