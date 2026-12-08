@@ -16,9 +16,11 @@ CSS = """
   --ink-dark: #2f49b0;
   --margin: #e5484d;
   --rule: rgba(90, 130, 220, 0.18);
+  --good: #2f9e44;
+  --bad: #e03131;
 }
 
- footer { visibility: hidden; }
+footer { visibility: hidden; }
 
 /* Ruled notebook paper */
 .stApp {
@@ -28,7 +30,7 @@ CSS = """
   );
 }
 
-/* Red margin line down the left side */
+/* Red margin line, drawn once when the page loads */
 .block-container {
   max-width: 720px;
   padding: 2.5rem 1.2rem 4rem 2.8rem !important;
@@ -44,12 +46,21 @@ CSS = """
   background: var(--margin);
   opacity: 0.55;
   pointer-events: none;
+  transform-origin: top;
+  animation: draw-margin 1.2s ease-out;
+}
+@keyframes draw-margin {
+  from { transform: scaleY(0); }
+  to { transform: scaleY(1); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .block-container::before { animation: none; }
 }
 
 div.hero h1 {
   font-family: 'Bricolage Grotesque', sans-serif !important;
   font-weight: 800 !important;
-  font-size: 2.9rem !important;
+  font-size: 3rem !important;
   line-height: 1.05 !important;
   letter-spacing: -0.02em;
   padding: 0 !important;
@@ -63,35 +74,73 @@ div.hero p {
   margin: 0 0 1.4rem 0;
 }
 
+/* The input panel */
+[data-testid="stVerticalBlockBorderWrapper"] {
+  border-radius: 10px;
+  background: rgba(128, 128, 128, 0.05);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.35);
+}
+
 .card {
   border: 1px solid rgba(128, 128, 128, 0.3);
   border-top: 3px solid var(--ink);
-  border-radius: 6px;
+  border-radius: 8px;
   padding: 1rem 1.2rem;
   margin: 0.7rem 0;
   background: rgba(128, 128, 128, 0.06);
+  box-shadow: 0 10px 30px -18px rgba(0, 0, 0, 0.35);
   line-height: 1.6;
 }
-.card.good { border-left: 5px solid #2f9e44; }
-.card.bad { border-left: 5px solid #e03131; }
+.card.good { border-left: 5px solid var(--good); }
+.card.bad { border-left: 5px solid var(--bad); }
 .card .q { font-weight: 600; margin-bottom: 0.3rem; }
+
+.flash {
+  border: 1px solid rgba(128, 128, 128, 0.35);
+  border-top: 3px solid var(--ink);
+  border-radius: 10px;
+  padding: 1.8rem 1.4rem;
+  min-height: 8rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  text-align: center;
+  font-family: 'Bricolage Grotesque', sans-serif;
+  font-size: 1.35rem;
+  font-weight: 700;
+  line-height: 1.3;
+  background: rgba(128, 128, 128, 0.06);
+  box-shadow: 0 14px 34px -20px rgba(0, 0, 0, 0.45);
+}
+.flash.answer {
+  border-top-color: var(--good);
+  font-family: 'DM Sans', sans-serif;
+  font-size: 1.1rem;
+  font-weight: 600;
+  min-height: 4rem;
+  margin-top: 0.7rem;
+}
 
 .score {
   font-family: 'Bricolage Grotesque', sans-serif;
-  font-size: 3rem;
+  font-size: 4rem;
   font-weight: 800;
   line-height: 1;
-  margin: 0.6rem 0 0.4rem 0;
+  text-align: center;
+  margin: 0.4rem 0 0.8rem 0;
 }
-.score small { font-size: 1.2rem; font-weight: 600; opacity: 0.6; }
+.score small { font-size: 1.4rem; font-weight: 600; opacity: 0.6; }
+
+.steps p { margin: 0 0 0.7rem 0; line-height: 1.5; }
 
 .stButton > button,
 .stDownloadButton > button,
 [data-testid="stFormSubmitButton"] > button {
-  border-radius: 6px;
+  border-radius: 8px;
   font-weight: 600;
   width: 100%;
   padding: 0.65rem 1rem;
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
 button[kind="primary"],
 button[kind="primaryFormSubmit"],
@@ -100,6 +149,7 @@ button[kind="primaryFormSubmit"],
   background: var(--ink) !important;
   border-color: var(--ink) !important;
   color: #ffffff !important;
+  box-shadow: 0 8px 20px -10px var(--ink);
 }
 button[kind="primary"]:hover,
 button[kind="primaryFormSubmit"]:hover,
@@ -107,12 +157,14 @@ button[kind="primaryFormSubmit"]:hover,
 [data-testid="stBaseButton-primaryFormSubmit"]:hover {
   background: var(--ink-dark) !important;
   border-color: var(--ink-dark) !important;
+  transform: translateY(-1px);
 }
 
-textarea { border-radius: 6px !important; }
+textarea { border-radius: 8px !important; }
+div[role="dialog"] { border-radius: 14px; }
 
 @media (max-width: 640px) {
-  div.hero h1 { font-size: 2.1rem !important; }
+  div.hero h1 { font-size: 2.2rem !important; }
   .block-container { padding-left: 2.2rem !important; }
   .block-container::before { left: 1rem; }
 }
@@ -244,6 +296,73 @@ def build_download(result, quiz):
 
 esc = html.escape
 
+
+# ---------- Pop-ups ----------
+@st.dialog("How it works")
+def welcome_dialog():
+    st.markdown(
+        """
+<div class="steps">
+<p><b>1.</b> Paste your notes or upload a PDF.</p>
+<p><b>2.</b> Pick how many questions you want and how hard they should be.</p>
+<p><b>3.</b> Get a summary, a quiz and flashcards to practise with.</p>
+</div>
+""",
+        unsafe_allow_html=True,
+    )
+    st.caption("Tip: click Use example notes to see it work in one click.")
+    if st.button("Start studying", type="primary"):
+        st.rerun()
+
+
+@st.dialog("Your score")
+def results_dialog(score, total, review_html):
+    st.markdown(
+        f'<div class="score">{score}<small> / {total}</small></div>',
+        unsafe_allow_html=True,
+    )
+    st.progress(score / total)
+    if score / total >= 0.8:
+        st.success("Great work. You know this material.")
+    elif score / total >= 0.5:
+        st.info("Good start. Review the questions you missed and try again.")
+    else:
+        st.info("Read the summary again, then retry the quiz.")
+    st.markdown(review_html, unsafe_allow_html=True)
+
+
+def card_move(step, total):
+    current = st.session_state.get("card_i", 0)
+    st.session_state["card_i"] = max(0, min(total - 1, current + step))
+    st.session_state["card_show"] = False
+
+
+def card_toggle():
+    st.session_state["card_show"] = not st.session_state.get("card_show", False)
+
+
+@st.dialog("Flashcards")
+def flashcard_dialog(quiz):
+    total = len(quiz)
+    i = min(st.session_state.get("card_i", 0), total - 1)
+    shown = st.session_state.get("card_show", False)
+    q = quiz[i]
+    st.progress((i + 1) / total)
+    st.caption(f"Card {i + 1} of {total}")
+    st.markdown(f'<div class="flash">{esc(str(q["question"]))}</div>', unsafe_allow_html=True)
+    if shown:
+        extra = f"<br><small>{esc(str(q['explanation']))}</small>" if q.get("explanation") else ""
+        st.markdown(
+            f'<div class="flash answer"><div>{esc(str(q["answer"]))}{extra}</div></div>',
+            unsafe_allow_html=True,
+        )
+    c1, c2, c3 = st.columns(3)
+    c1.button("Back", on_click=card_move, args=(-1, total), disabled=(i == 0))
+    c2.button("Hide answer" if shown else "Show answer", on_click=card_toggle)
+    c3.button("Next", on_click=card_move, args=(1, total), disabled=(i == total - 1))
+
+
+# ---------- State ----------
 if "notes_text" not in st.session_state:
     st.session_state["notes_text"] = ""
 if "quiz_id" not in st.session_state:
@@ -254,27 +373,29 @@ def use_example():
     st.session_state["notes_text"] = SAMPLE_NOTES
 
 
-tab_notes, tab_pdf = st.tabs(["Paste notes", "Upload PDF"])
-with tab_notes:
-    notes = st.text_area(
-        "Your notes",
-        key="notes_text",
-        height=190,
-        placeholder="Paste what you are studying here...",
-        label_visibility="collapsed",
-    )
-    st.button("Use example notes", on_click=use_example)
-with tab_pdf:
-    pdf = st.file_uploader("Upload a PDF", type="pdf", label_visibility="collapsed")
-    st.caption("The PDF needs selectable text. If you upload one, it is used instead of the pasted notes.")
+# ---------- Input panel ----------
+with st.container(border=True):
+    tab_notes, tab_pdf = st.tabs(["Paste notes", "Upload PDF"])
+    with tab_notes:
+        notes = st.text_area(
+            "Your notes",
+            key="notes_text",
+            height=190,
+            placeholder="Paste what you are studying here...",
+            label_visibility="collapsed",
+        )
+        st.button("Use example notes", on_click=use_example)
+    with tab_pdf:
+        pdf = st.file_uploader("Upload a PDF", type="pdf", label_visibility="collapsed")
+        st.caption("The PDF needs selectable text. If you upload one, it is used instead of the pasted notes.")
 
-col1, col2 = st.columns(2)
-with col1:
-    n_questions = st.slider("Questions", 3, 10, 5)
-with col2:
-    difficulty = st.select_slider("Difficulty", options=["Easy", "Medium", "Hard"], value="Medium")
+    col1, col2 = st.columns(2)
+    with col1:
+        n_questions = st.slider("Questions", 3, 10, 5)
+    with col2:
+        difficulty = st.select_slider("Difficulty", options=["Easy", "Medium", "Hard"], value="Medium")
 
-go = st.button("Make my study pack", type="primary")
+    go = st.button("Make my study pack", type="primary")
 
 if go:
     text = ""
@@ -293,19 +414,30 @@ if go:
         if not text.strip() and not pdf_failed:
             st.warning("Add some notes or a PDF with selectable text first.")
         elif text.strip():
-            with st.spinner("Reading your notes..."):
+            with st.status("Building your study pack...", expanded=False) as status:
                 try:
                     st.session_state["result"] = ask_ai(text, n_questions, difficulty)
+                    st.session_state["result_difficulty"] = difficulty
                     st.session_state["quiz_id"] += 1
+                    status.update(label="Study pack ready", state="complete")
+                    st.toast("Your study pack is ready.")
                 except Exception as e:
-                    st.error("Could not make your study pack. Check your key and try again.")
-                    with st.expander("Technical details"):
-                        st.code(str(e))
+                    status.update(label="Could not build the study pack", state="error", expanded=True)
+                    st.error("Check your key and try again.")
+                    st.code(str(e))
 
+# ---------- Results ----------
 result = st.session_state.get("result")
 if result:
     quiz = clean_quiz(result)
+    points = result.get("key_points") or []
     st.divider()
+
+    m1, m2, m3 = st.columns(3)
+    m1.metric("Questions", len(quiz))
+    m2.metric("Key points", len(points))
+    m3.metric("Difficulty", st.session_state.get("result_difficulty", "Medium"))
+
     t_sum, t_quiz, t_cards = st.tabs(["Summary", "Quiz", "Flashcards"])
 
     with t_sum:
@@ -313,7 +445,6 @@ if result:
             f'<div class="card">{esc(str(result.get("summary", "")))}</div>',
             unsafe_allow_html=True,
         )
-        points = result.get("key_points") or []
         if points:
             st.subheader("Key points")
             for p in points:
@@ -355,31 +486,19 @@ if result:
                             f'<div class="card bad"><div class="q">{i}. {esc(str(q["question"]))}</div>'
                             f"Your answer: {yours}<br>Correct answer: {esc(str(q['answer']))}<br>{why}</div>"
                         )
-                total = len(quiz)
-                st.markdown(
-                    f'<div class="score">{score}<small> / {total}</small></div>',
-                    unsafe_allow_html=True,
-                )
-                st.progress(score / total)
-                if score / total >= 0.8:
+                if score / len(quiz) >= 0.8:
                     st.balloons()
-                    st.success("Great work. You know this material.")
-                elif score / total >= 0.5:
-                    st.info("Good start. Review the cards you missed and try again.")
-                else:
-                    st.info("Read the summary again, then retry the quiz.")
-                st.markdown("".join(review), unsafe_allow_html=True)
+                results_dialog(score, len(quiz), "".join(review))
 
     with t_cards:
         if not quiz:
             st.info("No flashcards yet.")
         else:
-            st.caption("Read the question, say your answer out loud, then open the card.")
-            for i, q in enumerate(quiz, 1):
-                with st.expander(f"{i}. {q['question']}"):
-                    st.markdown(f"**{q['answer']}**")
-                    if q.get("explanation"):
-                        st.caption(str(q["explanation"]))
+            st.caption("Read the question, say your answer out loud, then show the answer.")
+            if st.button("Study as flashcards", type="primary"):
+                st.session_state["card_i"] = 0
+                st.session_state["card_show"] = False
+                flashcard_dialog(quiz)
 
     st.download_button(
         "Download study pack (.txt)",
@@ -388,3 +507,8 @@ if result:
     )
 
 st.caption("AI can make mistakes. Check important facts against your textbook.")
+
+# Welcome pop-up, shown once per visit
+if "seen_welcome" not in st.session_state:
+    st.session_state["seen_welcome"] = True
+    welcome_dialog()
