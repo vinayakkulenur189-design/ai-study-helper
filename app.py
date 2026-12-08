@@ -246,7 +246,7 @@ MATERIAL:
 {text[:12000]}"""
     response = client.messages.create(
         model=model.strip(),
-        max_tokens=2500,
+        max_tokens=1000 + n_questions * 300,
         messages=[{"role": "user", "content": prompt}],
     )
     raw = response.content[0].text.strip()
@@ -391,7 +391,7 @@ with st.container(border=True):
 
     col1, col2 = st.columns(2)
     with col1:
-        n_questions = st.slider("Questions", 3, 10, 5)
+        n_questions = st.slider("Questions", 3, 25, 5)
     with col2:
         difficulty = st.select_slider("Difficulty", options=["Easy", "Medium", "Hard"], value="Medium")
 
