@@ -5,7 +5,7 @@ import anthropic
 import streamlit as st
 from pypdf import PdfReader
 
-st.set_page_config(page_title="AI Study Helper", page_icon="📚")
+st.set_page_config(page_title="AI Study Helper", page_icon="icon.png")
 
 CSS = """
 <style>
